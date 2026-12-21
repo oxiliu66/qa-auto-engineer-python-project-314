@@ -5,7 +5,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
 @pytest.mark.smoke
-def test_open_main_page(driver, base_url):
+def test_switch_to_next_page(driver, base_url):
     driver.get(base_url)
 
     WebDriverWait(driver, 10).until(
@@ -24,3 +24,14 @@ def test_open_main_page(driver, base_url):
     button.click()
 
     assert '#/' in driver.current_url
+
+@pytest.mark.smoke
+def test_find_element(driver, base_url):
+    driver.get(base_url)
+    assert driver.title == "Task manager"
+    username = driver.find_element(By.CSS_SELECTOR, 'input[name="username"]')
+    password = driver.find_element(By.CSS_SELECTOR, 'input[name="password"]')
+    button = driver.find_element(By.CSS_SELECTOR, 'button[type="submit"]')
+    assert username.is_displayed()
+    assert password.is_displayed()
+    assert button.is_displayed()
