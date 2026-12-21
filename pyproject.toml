@@ -1,0 +1,27 @@
+[project]
+name = "qa-auto-engineer-python-project-314"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "g.nikolaev", email = "mendeleev8@yandex.ru" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "pytest>=9.2.0",
+    "selenium>=4.55.0",
+]
+
+[project.scripts]
+qa-auto-engineer-python-project-314 = "qa_auto_engineer_python_project_314:main"
+
+[build-system]
+requires = ["uv_build>=0.12.3,<0.13.0"]
+build-backend = "uv_build"
+
+
+
+[tool.pytest.ini_options]
+markers = [
+    "smoke: smoke tests",
+]
