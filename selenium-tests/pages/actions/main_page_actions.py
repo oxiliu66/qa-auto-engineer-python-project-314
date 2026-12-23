@@ -44,3 +44,6 @@ class MainPageActions:
         self.wait.until(
             EC.visibility_of_element_located(MainPageLocators.LOGOUT)
         ).click()
+
+    def find_text(self):
+        return self.driver.find_element(*MainPageLocators.TEXT_ON_PAGE).text

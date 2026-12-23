@@ -37,3 +37,5 @@ class MainPage:
     def logout(self):
         self.actions.click_logout()
 
+    def text_on_page(self):
+        return self.actions.find_text()
