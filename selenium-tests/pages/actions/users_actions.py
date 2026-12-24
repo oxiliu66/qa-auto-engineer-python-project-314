@@ -117,3 +117,10 @@ class UsersActions:
             return True
         except TimeoutException:
             return False
+
+    def fill_email_for_edit(self, email):
+        field = self.driver.find_element(*UsersLocators.EMAIL_INPUT)
+        field.click()
+        ActionChains(self.driver).key_down(Keys.COMMAND).send_keys('a').key_up(Keys.COMMAND).perform()
+        field.send_keys(Keys.DELETE)
+        field.send_keys(email)

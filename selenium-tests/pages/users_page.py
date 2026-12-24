@@ -64,7 +64,8 @@ class UsersPage:
     def is_empty(self):
         return self.actions.is_empty()
 
-
+    def fill_email_for_edit(self, email):
+        self.actions.fill_email_for_edit(email)
 
 
 

@@ -156,4 +156,79 @@ def test_delete_all_users(driver, base_url):
     logging.info('проверяем что все удалились')
     assert users_page.is_empty()
 
+@pytest.mark.smoke
+def test_edit_user_negative(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+
+    assert "/login" not in driver.current_url
+
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_users()
+
+    assert "/users" in driver.current_url
+
+    users_page = UsersPage(driver, base_url)
+    users_page.wait_for_list()
+    logging.info('открываем форму')
+    users_page.open_edit("john@google.com")
+
+    assert "/users/" in driver.current_url
+
+    logging.info('форма открылась')
+    logging.info('проверям значения в полях')
+
+    assert users_page.read_email() == "john@google.com"
+    assert users_page.read_firstname() == "John"
+    assert users_page.read_lastname() == "Doe"
+
+    logging.info('меняем значения')
+    users_page.fill_email_for_edit("not-an-email")  # или просто send_keys
+    users_page.save_user()
+
+    assert users_page.snackbar() == "The form is not valid. Please check for errors"
+
+
+@pytest.mark.smoke
+def test_edit_user_positive(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_users()
+
+    assert "/users" in driver.current_url
+    users_page = UsersPage(driver, base_url)
+    users_page.wait_for_list()
+    logging.info('открываем форму')
+    users_page.open_edit("john@google.com")
+
+    assert "/users/" in driver.current_url
+    logging.info('форма открылась')
+    logging.info('проверям значения в полях')
+
+    assert users_page.read_email() == "john@google.com"
+    assert users_page.read_firstname() == "John"
+    assert users_page.read_lastname() == "Doe"
+
+    logging.info('меняем значения')
+    logging.info('выскочил снекбар')
+    users_page.fill_email_for_edit('john.new@google.com')
+    users_page.save_user()
+
+    assert users_page.snackbar() == "Element updated"
+    users_page.wait_for_list()
+    logging.info('Проверяем что новые данные в таблице')
+
+    assert users_page.get_user_data('john.new@google.com') == {
+        "email": 'john.new@google.com',
+        "first_name": "John",
+        "last_name": "Doe",
+    }
+    logging.info('Проверяем что старые данные не отображаются')
+
+    assert not users_page.is_user_present("john@google.com")
 
