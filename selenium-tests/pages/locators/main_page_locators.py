@@ -12,6 +12,7 @@ class MainPageLocators:
     OPEN_BURGER = (By.CSS_SELECTOR, 'button[aria-label="Open menu"]')
     LOGOUT = (By.CSS_SELECTOR, 'li[role="menuitem"].logout')
     TEXT_ON_PAGE = (By.CSS_SELECTOR, '.MuiCardContent-root.css-15q2cw4')
+    SAVE_BUTTON = (By.CSS_SELECTOR, 'button[aria-label="Save"]')
 
 
 
