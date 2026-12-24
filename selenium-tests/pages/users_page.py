@@ -61,6 +61,9 @@ class UsersPage:
     def go_to_users(self):
         self.actions.go_to_users()
 
+    def is_empty(self):
+        return self.actions.is_empty()
+
 
 
 

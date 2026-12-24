@@ -1,3 +1,5 @@
+from time import sleep
+
 import pytest
 from pages.login_page import LoginPage
 from pages.main_page import MainPage
@@ -51,6 +53,26 @@ def test_logout(driver, base_url):
     # assert "/login" in driver.current_url
 
 @pytest.mark.smoke
+def test_users_table(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_users()
+    logging.info('переходим в users')
+    assert "/users" in driver.current_url
+    users_page = UsersPage(driver, base_url)
+    logging.info('проверяем что таблица подгрузилась')
+    assert users_page.get_user_data("john@google.com") == {
+        "email": "john@google.com",
+        "first_name": "John",
+        "last_name": "Doe",
+    }
+    logging.info('проверяем что пользователей 9')
+    assert users_page.row_count() == 9
+
+@pytest.mark.smoke
 def test_create_new_user(driver, base_url):
     login_page = LoginPage(driver, base_url)
     login_page.open()
@@ -62,6 +84,8 @@ def test_create_new_user(driver, base_url):
     assert "/users" in driver.current_url
 
     users_page = UsersPage(driver, base_url)
+    logging.info('проверяем что пользователей 9')
+    assert users_page.row_count() == 9
     users_page.create_new_user()
     logging.info('открываем страницу создания пользователя')
     assert "/create" in driver.current_url
@@ -86,4 +110,50 @@ def test_create_new_user(driver, base_url):
         "first_name": "test_user",
         "last_name": "testpassword",
     }
+    logging.info('проверяем что пользователей стало 10')
+    assert users_page.row_count() == 10
+
+@pytest.mark.smoke
+def test_delete_user(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_users()
+    logging.info('переходим в users')
+    assert "/users" in driver.current_url
+    users_page = UsersPage(driver, base_url)
+    logging.info('проверяем что пользователей 9')
+    assert users_page.row_count() == 9
+    logging.info('выбираем userа')
+    users_page.select_user_by_email('john@google.com')
+    logging.info('нажимаем кнопку удалить')
+    users_page.delete()
+    assert users_page.row_count() == 8
+    logging.info('проверяем, что джон удален')
+    assert not users_page.is_user_present('john@google.com')
+
+@pytest.mark.smoke
+def test_delete_all_users(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_users()
+    logging.info('переходим в users')
+    assert "/users" in driver.current_url
+    users_page = UsersPage(driver, base_url)
+    logging.info('проверяем что пользователей 9')
+    assert users_page.row_count() == 9
+    logging.info('Проверяем что джон есть')
+    assert users_page.is_user_present('john@google.com')
+    logging.info('выбираем всех юзеров')
+    users_page.select_all_users()
+    logging.info('Удаляем всех юзеров')
+    users_page.delete()
+    logging.info('проверяем что все удалились')
+    assert users_page.is_empty()
+
 

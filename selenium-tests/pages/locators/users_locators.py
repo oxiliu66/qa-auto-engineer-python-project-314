@@ -21,6 +21,7 @@ class UsersLocators:
     BODY = (By.TAG_NAME, 'body')
     SNACKBAR = (By.CSS_SELECTOR, '.MuiSnackbarContent-message')
     SNACKBARS = (By.CSS_SELECTOR, '.MuiSnackbarContent-message')
+    EMPTY_PAGE = (By.CSS_SELECTOR, '.RaEmpty-message')
 
     @staticmethod
     def row_by_email(email):

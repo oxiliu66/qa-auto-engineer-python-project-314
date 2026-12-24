@@ -34,13 +34,6 @@ class UsersActions:
 
     def save_new_user(self):
         self.driver.find_element(*UsersLocators.LASTNAME_INPUT).send_keys(Keys.ENTER)
-        # self.blur()
-        # button = self.wait.until(
-        #     EC.element_to_be_clickable(UsersLocators.SAVE_BUTTON)
-        # )
-        # print("disabled:", button.get_attribute("disabled"))
-        # ActionChains(self.driver).move_to_element(button).pause(0.2).click().perform()
-        # print("Кликнут Save")
 
     def find_row_by_email(self, email):
         return self.wait.until(
@@ -115,3 +108,12 @@ class UsersActions:
 
     def go_to_users(self):
         self.driver.get(f"{self.base_url}#/users")
+
+    def is_empty(self):
+        try:
+            WebDriverWait(self.driver, 10).until(
+                EC.visibility_of_element_located(UsersLocators.EMPTY_PAGE)
+            )
+            return True
+        except TimeoutException:
+            return False
