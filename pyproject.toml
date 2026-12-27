@@ -28,3 +28,8 @@ markers = [
     "smoke: smoke tests",
 ]
 
+[dependency-groups]
+dev = [
+    "pytest-xdist>=3.9.0",
+]
+

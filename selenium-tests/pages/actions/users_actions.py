@@ -1,3 +1,5 @@
+from time import sleep
+
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from pages.locators.users_locators import UsersLocators
@@ -84,6 +86,7 @@ class UsersActions:
         self.wait.until(
             EC.visibility_of_element_located(UsersLocators.DELETE_BUTTON)
         ).click()
+        sleep(1)
 
     def fill_user(self, email, firstname, lastname):
         self.fill_email(email)

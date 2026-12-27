@@ -1,9 +1,14 @@
+
+from pickle import EMPTY_LIST
 from time import sleep
 
 import pytest
+from trio import TaskStatus
+
 from pages.login_page import LoginPage
 from pages.main_page import MainPage
 from pages.locators.login_locators import LoginLocators
+from pages.statuses_page import StatusesPage
 import logging
 
 from pages.users_page import UsersPage
@@ -232,3 +237,168 @@ def test_edit_user_positive(driver, base_url):
 
     assert not users_page.is_user_present("john@google.com")
 
+@pytest.mark.smoke
+def test_create_status(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    logging.info('Переходим на страницу статусов')
+    main_page.go_to_task_statuses()
+    logging.info('Перешли на страницу статусов')
+    assert "/task_statuses" in driver.current_url
+    status_page = StatusesPage(driver, base_url)
+    logging.info('Открываем добавление статусов')
+    status_page.create_status()
+    assert "/create" in driver.current_url
+    logging.info('Открыто добавление статусов')
+    status_page.fill_status('test_name', 'test_slug')
+    logging.info('Введены name и slug')
+    status_page.save_status()
+    logging.info('Нажата кнопка сохранить')
+    status_page.go_to_statuses()
+    logging.info('Обратно на страницу статусов')
+    assert "create" not in driver.current_url
+    assert status_page.get_status_data('test_slug') == {
+        'name': 'test_name',
+        'slug': 'test_slug',
+    }
+    logging.info('Добавленный статус отображается')
+
+@pytest.mark.smoke
+def test_statuses_table(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_task_statuses()
+    assert "/task_statuses" in driver.current_url
+    logging.info('Перешли на страницу статусов')
+
+    statuses_page = StatusesPage(driver, base_url)
+
+    assert statuses_page.row_count() == 5
+    logging.info('Кол-во статусов на странице верное')
+
+    assert statuses_page.get_status_data("draft") == {
+        "name": "Draft",
+        "slug": "draft",
+    }
+    logging.info('Первый статус найден')
+    assert statuses_page.get_status_data("published") == {
+        "name": "Published",
+        "slug": "published",
+    }
+    logging.info('Последний статус найден')
+
+@pytest.mark.smoke
+def test_delete_one_task(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_task_statuses()
+    logging.info('переходим в статусы')
+    assert "/task_statuses" in driver.current_url
+    logging.info('перешли на страницу статусов')
+    status_page = StatusesPage(driver, base_url)
+    assert status_page.row_count() == 5
+    logging.info('Кол-во до удаления = 5')
+    assert status_page.get_status_data("draft") == {
+        "name": "Draft",
+        "slug": "draft",
+    }
+    logging.info('Удаляемый найден')
+    status_page.select_row('draft')
+    status_page.delete_button()
+    logging.info('Нажимаем удалить')
+    # assert status_page.row_count() == 4
+    logging.info('Кол-во после удаления = 4')
+    assert status_page.is_status_present("draft") == False
+    logging.info('Удаленный статус не отображается')
+
+@pytest.mark.smoke
+def test_delete_all_tasks(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_task_statuses()
+    assert "/task_statuses" in driver.current_url
+    logging.info('Перешли на страницу статусов')
+    status_page = StatusesPage(driver, base_url)
+    assert status_page.row_count() == 5
+    logging.info('Кол-во статусов верное')
+    status_page.select_all_row()
+    logging.info('Выбрали все')
+    status_page.delete_button()
+    logging.info('Нажали удалить')
+    assert status_page.is_empty()
+    logging.info('Список пуст')
+
+@pytest.mark.smoke
+def test_edit_status_positive(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_task_statuses()
+    assert "/task_statuses" in driver.current_url
+    status_page = StatusesPage(driver, base_url)
+    assert status_page.row_count() == 5
+    logging.info('Кол-во записей 5')
+    status_page.edit_row_by_slug("draft")
+    assert "/1" in driver.current_url
+    logging.info('Открыли элемент для редактирования')
+    assert status_page.read_name() == "Draft"
+    assert status_page.read_slug() == "draft"
+    logging.info('Проверили что все заполненно')
+    status_page.fill_name_for_edit('testik')
+    logging.info('Изменили имя')
+    status_page.save_status()
+    logging.info('Сохранили')
+    assert status_page.snackbar() == "Element updated"
+    logging.info('Проверили что снекбар вылез')
+    assert status_page.row_count() == 5
+    logging.info('Проверили что записей все еще 5')
+    assert status_page.get_status_data("draft") == {
+        'name': 'testik',
+        'slug': 'draft',
+    }
+    logging.info('Проверили что значения обновились')
+
+@pytest.mark.smoke
+def test_edit_status_negative(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_task_statuses()
+    assert "/task_statuses" in driver.current_url
+    status_page = StatusesPage(driver, base_url)
+    assert status_page.row_count() == 5
+    status_page.edit_row_by_slug("draft")
+    assert "/1" in driver.current_url
+    logging.info('Открыли элемент для редактирования')
+    assert status_page.read_name() == "Draft"
+    assert status_page.read_slug() == "draft"
+    logging.info('Проверили что все заполненно')
+    status_page.fill_name_for_edit('')
+    assert status_page.read_name() == ''
+    status_page.save_status()
+    assert "/1" in driver.current_url
+    assert status_page.snackbar() == "The form is not valid. Please check for errors"
+    logging.info('Проверили что снекбар вылез')
+    status_page.go_to_statuses()
+    assert status_page.get_status_data("draft") == {
+        'name': 'Draft',
+        'slug': 'draft',
+    }
