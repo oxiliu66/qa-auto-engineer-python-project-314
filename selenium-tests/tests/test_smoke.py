@@ -5,6 +5,7 @@ from time import sleep
 import pytest
 from trio import TaskStatus
 
+from pages.labels_page import LabelsPage
 from pages.login_page import LoginPage
 from pages.main_page import MainPage
 from pages.locators.login_locators import LoginLocators
@@ -402,3 +403,98 @@ def test_edit_status_negative(driver, base_url):
         'name': 'Draft',
         'slug': 'draft',
     }
+
+
+@pytest.mark.smoke
+def test_create_label(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_labels()
+    logging.info('going to labels')
+    assert "/labels" in driver.current_url
+    logging.info('/labels in url')
+    labels_page = LabelsPage(driver, base_url)
+    assert labels_page.count_labels() == 5
+    logging.info('5 labels present')
+    labels_page.open_create_label()
+    logging.info('opened create label')
+    assert "/create" in driver.current_url
+    logging.info('/create in url')
+    labels_page.fill_name('test_label')
+    assert labels_page.read_name() == 'test_label'
+    labels_page.save_button()
+    logging.info('name was filled')
+    labels_page.go_to_labels()
+    logging.info('back to table')
+    assert labels_page.count_labels() == 6
+    logging.info('6 labels present')
+    assert labels_page.is_label_present("test_label")
+    logging.info('new label presented')
+
+@pytest.mark.smoke
+def test_label_table_present(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_labels()
+    assert "/labels" in driver.current_url
+    labels_page = LabelsPage(driver, base_url)
+    assert labels_page.count_labels() == 5
+    logging.info('5 labels present')
+    assert labels_page.get_data('bug') == {
+            'id': '1',
+            'name': 'bug',
+            'createdAt': '21.12.2023, 03:00:00'
+        }
+    assert labels_page.get_data('critical') == {
+            'id': '5',
+            'name': 'critical',
+            'createdAt': '24.12.2023, 03:00:00'
+        }
+
+@pytest.mark.smoke
+def test_edit_label_positive(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_labels()
+    assert "/labels" in driver.current_url
+    labels_page = LabelsPage(driver, base_url)
+    assert labels_page.count_labels() == 5
+    labels_page.find_row_by_name("bug").click()
+    assert "/1" in driver.current_url
+    assert labels_page.read_name() == "bug"
+    labels_page.fill_name_for_edit('test_label')
+    assert labels_page.read_name() == 'test_label'
+    labels_page.save_button()
+    assert labels_page.get_data("test_label") == {
+            'id': '1',
+            'name': 'test_label',
+            'createdAt': '21.12.2023, 03:00:00'
+        }
+
+@pytest.mark.smoke
+def test_delete_label(driver, base_url):
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_labels()
+    assert "/labels" in driver.current_url
+    labels_page = LabelsPage(driver, base_url)
+    assert labels_page.count_labels() == 5
+    logging.info('5 labels present')
+    labels_page.select_all()
+    logging.info('selected all')
+    labels_page.delete_button()
+    logging.info('deleted all')
+    assert labels_page.is_empty()
+    logging.info('empty')
