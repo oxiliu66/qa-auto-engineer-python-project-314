@@ -10,6 +10,7 @@ from pages.login_page import LoginPage
 from pages.main_page import MainPage
 from pages.locators.login_locators import LoginLocators
 from pages.statuses_page import StatusesPage
+from pages.tasks_page import TasksPage
 import logging
 
 from pages.users_page import UsersPage
@@ -498,3 +499,198 @@ def test_delete_label(driver, base_url):
     logging.info('deleted all')
     assert labels_page.is_empty()
     logging.info('empty')
+
+@pytest.mark.smoke
+def test_create_task(driver, base_url):
+    logging.info("Логинимся")
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+
+    logging.info("Переходим на страницу задач")
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_tasks()
+    assert "/tasks" in driver.current_url
+
+    logging.info("Открываем форму создания задачи")
+    tasks_page = TasksPage(driver, base_url)
+    tasks_page.open_create()
+    logging.info(tasks_page.read_status())
+    assert "/create" in driver.current_url
+
+    logging.info("Проверяем, что обязательные поля формы отображаются")
+    assert tasks_page.is_title_visible()
+    assert tasks_page.is_status_visible()
+    assert tasks_page.is_assignee_visible()
+
+    title = "Task for autotest"
+    logging.info("Заполняем обязательные поля")
+    tasks_page.fill_title(title)
+    logging.info('title filled')
+    tasks_page.select_status("Draft")
+    logging.info('status filled')
+    logging.info(tasks_page.read_status())
+    tasks_page.select_assignee("emily@example.com")
+    logging.info('assignee filled')
+    logging.info("Сохраняем задачу")
+    tasks_page.save()
+
+    logging.info("Проверяем, что задача появилась на доске")
+    tasks_page.open()
+    tasks_page.wait_for_board()
+    assert tasks_page.is_task_present(title)
+
+    logging.info("Проверяем, что задача в нужной колонке")
+    column_id = tasks_page.get_task_column_id(title)
+    assert column_id == "1"
+
+
+@pytest.mark.smoke
+def test_tasks_list_and_filters(driver, base_url):
+    logging.info("Логинимся")
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+
+    logging.info("Переходим на страницу задач")
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_tasks()
+    assert "/tasks" in driver.current_url
+
+    tasks_page = TasksPage(driver, base_url)
+    tasks_page.wait_for_board()
+
+    logging.info("Проверяем, что задачи загрузились")
+    initial_count = tasks_page.count_tasks()
+    assert initial_count > 0
+
+    logging.info("Фильтр по статусу: Draft")
+    tasks_page.filter_by_status("Draft")
+    tasks_page.wait_for_board()
+    draft_count = tasks_page.count_tasks()
+    assert draft_count > 0
+    assert draft_count <= initial_count
+
+    logging.info("Фильтр по исполнителю")
+    tasks_page.filter_by_assignee("emily@example.com")
+    tasks_page.wait_for_board()
+    assignee_count = tasks_page.count_tasks()
+    assert assignee_count > 0
+    assert assignee_count <= initial_count
+
+    logging.info("Фильтр по метке")
+    tasks_page.filter_by_label("bug")
+    tasks_page.wait_for_board()
+    label_count = tasks_page.count_tasks()
+    assert label_count > 0
+    assert label_count <= initial_count
+
+@pytest.mark.smoke
+def test_edit_task(driver, base_url):
+    logging.info("Логинимся")
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+
+    logging.info("Переходим на страницу задач")
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_tasks()
+    assert "/tasks" in driver.current_url
+
+    tasks_page = TasksPage(driver, base_url)
+    tasks_page.wait_for_board()
+
+    old_title = "Task 1"
+    new_title = "Task 1 updated"
+
+    logging.info("Открываем редактирование задачи")
+    tasks_page.open_edit(old_title)
+    assert "/tasks/" in driver.current_url
+
+    logging.info("Проверяем, что поля подставились")
+    assert tasks_page.read_title() == old_title
+
+    logging.info("Меняем title")
+    tasks_page.fill_title_for_edit(new_title)
+
+    logging.info("Сохраняем изменения")
+    tasks_page.save()
+
+
+    logging.info("Возвращаемся на доску")
+    tasks_page.open()
+    tasks_page.wait_for_board()
+
+    logging.info("Проверяем, что новая задача отображается")
+    assert tasks_page.is_task_present(new_title)
+
+    logging.info("Проверяем, что старой задачи больше нет")
+    assert not tasks_page.is_task_present(old_title)
+
+@pytest.mark.smoke
+def test_move_task_to_review_via_edit(driver, base_url):
+    logging.info("Логинимся")
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+
+    logging.info("Переходим на страницу задач")
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_tasks()
+    assert "/tasks" in driver.current_url
+
+    tasks_page = TasksPage(driver, base_url)
+    tasks_page.wait_for_board()
+
+    title = "Task 11"
+
+    logging.info("Открываем редактирование")
+    tasks_page.open_edit(title)
+    assert "/tasks/" in driver.current_url
+
+    logging.info("Меняем статус на To Review")
+    tasks_page.select_status("To Review")
+    logging.info("Статус после выбора: %s", tasks_page.read_status())
+    assert tasks_page.read_status() == "To Review"
+
+    logging.info("Сохраняем")
+    tasks_page.save()
+
+    logging.info("Проверяем, что задача в To Review")
+    assert tasks_page.get_task_column_id(title) == "2"
+
+
+@pytest.mark.smoke
+def test_delete_task(driver, base_url):
+    logging.info("Логинимся")
+    login_page = LoginPage(driver, base_url)
+    login_page.open()
+    login_page.login("test_user", "testpassword")
+    assert "/login" not in driver.current_url
+
+    logging.info("Переходим на страницу задач")
+    main_page = MainPage(driver, base_url)
+    main_page.go_to_tasks()
+    assert "/tasks" in driver.current_url
+
+    tasks_page = TasksPage(driver, base_url)
+    tasks_page.wait_for_board()
+
+    title = "Task 1"
+
+    logging.info("Проверяем, что задача есть до удаления")
+    assert tasks_page.is_task_present(title)
+
+    logging.info("Удаляем задачу")
+    tasks_page.delete_task(title)
+
+    logging.info("Возвращаемся на доску")
+    tasks_page.open()
+    tasks_page.wait_for_board()
+
+    logging.info("Проверяем, что задача исчезла")
+    assert not tasks_page.is_task_present(title)
